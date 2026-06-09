@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>単語テスト | IELTS Vocab Quiz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 20px; }
+  .container { max-width: 780px; margin: 0 auto; }
+  h1 { text-align: center; font-size: 1.6rem; margin-bottom: 4px; color: #7dd3fc; }
+  .subtitle { text-align: center; color: #94a3b8; font-size: 0.82rem; margin-bottom: 20px; }
+  .total-badge { text-align: center; font-size: 0.75rem; color: #64748b; margin-bottom: 14px; }
+  .loading { text-align: center; padding: 60px 20px; color: #94a3b8; }
+  .spinner { width: 40px; height: 40px; border: 3px solid #334155; border-top-color: #38bdf8; border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .error-box { background: #2d0a0a; border: 1px solid #f87171; border-radius: 12px; padding: 20px; text-align: center; color: #f87171; font-size: 0.88rem; }
+  .error-box button { margin-top: 12px; background: #38bdf8; color: #0f172a; border: none; border-radius: 8px; padding: 9px 22px; cursor: pointer; font-weight: 700; }
+  .score-board { display: flex; gap: 10px; justify-content: center; margin-bottom: 18px; }
+  .score-item { background: #1e293b; border-radius: 10px; padding: 8px 18px; text-align: center; border: 1px solid #334155; }
+  .score-item .num { font-size: 1.4rem; font-weight: 700; }
+  .score-item .label { font-size: 0.7rem; color: #94a3b8; }
+  .cn { color: #4ade80; } .wn { color: #f87171; } .rn { color: #7dd3fc; }
+  .progress-wrap { background: #1e293b; border-radius: 8px; height: 7px; margin-bottom: 6px; }
+  .progress-bar { height: 7px; border-radius: 8px; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.4s; }
+  .progress-label { text-align: right; font-size: 0.75rem; color: #64748b; margin-bottom: 18px; }
+  .question-card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 24px; margin-bottom: 14px; }
+  .q-num { font-size: 0.75rem; color: #64748b; margin-bottom: 6px; }
+  .q-word { font-size: 1.9rem; font-weight: 700; color: #f1f5f9; margin-bottom: 8px; }
+  .q-ex { font-size: 0.8rem; color: #94a3b8; font-style: italic; line-height: 1.5; }
+  .q-ex span { color: #38bdf8; font-weight: 600; font-style: normal; }
+  .choices { display: flex; flex-direction: column; gap: 9px; }
+  .choice { background: #0f172a; border: 2px solid #334155; border-radius: 12px; padding: 13px 16px; color: #e2e8f0; font-size: 0.92rem; text-align: left; cursor: pointer; transition: all 0.15s; line-height: 1.4; }
+  .choice:hover:not(:disabled) { border-color: #38bdf8; background: #1e3a4a; transform: translateX(3px); }
+  .choice.correct { border-color: #4ade80; background: #052e16; color: #4ade80; }
+  .choice.wrong { border-color: #f87171; background: #2d0a0a; color: #f87171; }
+  .choice.reveal { border-color: #4ade80; background: #052e16; color: #4ade80; opacity: 0.65; }
+  .choice:disabled { cursor: default; }
+  .feedback { background: #1e293b; border-radius: 12px; padding: 16px 18px; margin: 12px 0; border-left: 4px solid #4ade80; display: none; animation: fadeIn 0.3s; }
+  .feedback.wf { border-left-color: #f87171; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(-6px); } to { opacity:1; } }
+  .fb-title { font-size: 1.05rem; font-weight: 700; margin-bottom: 7px; }
+  .fc { color: #4ade80; } .fw { color: #f87171; }
+  .fb-body { font-size: 0.83rem; color: #cbd5e1; line-height: 1.6; }
+  .fb-lbl { color: #7dd3fc; font-weight: 600; }
+  .next-btn { display: none; width: 100%; background: linear-gradient(135deg, #38bdf8, #818cf8); color: #0f172a; font-weight: 700; font-size: 1rem; border: none; border-radius: 12px; padding: 13px; cursor: pointer; margin-top: 12px; }
+  .next-btn:hover { opacity: 0.88; }
+  .result { display: none; text-align: center; padding: 20px 0; }
+  .circle { width: 130px; height: 130px; border-radius: 50%; background: conic-gradient(#4ade80 0%, #4ade80 var(--p), #1e293b var(--p)); display: flex; align-items: center; justify-content: center; margin: 0 auto 16px; position: relative; }
+  .circle::before { content:''; width:92px; height:92px; border-radius:50%; background:#0f172a; position:absolute; }
+  .rscore { font-size: 1.8rem; font-weight: 800; color: #f1f5f9; position: relative; z-index: 1; }
+  .rmsg { font-size: 1.1rem; margin-bottom: 20px; }
+  .rdetail { background: #1e293b; border-radius: 12px; padding: 14px; margin-bottom: 20px; text-align: left; max-height: 260px; overflow-y: auto; }
+  .rrow { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #334155; font-size: 0.84rem; }
+  .rrow:last-child { border-bottom: none; }
+  .btn-group { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary { background: linear-gradient(135deg, #38bdf8, #818cf8); color: #0f172a; font-weight: 700; font-size: 1rem; border: none; border-radius: 12px; padding: 13px 36px; cursor: pointer; }
+  .btn-secondary { background: #1e293b; color: #7dd3fc; font-weight: 700; font-size: 1rem; border: 1px solid #334155; border-radius: 12px; padding: 13px 24px; cursor: pointer; }
+  #quizArea { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📝 単語テスト</h1>
+  <div class="subtitle">IELTS対策 Vocabulary Quiz — Google Docs連携版</div>
+  <div class="total-badge" id="badge"></div>
+
+  <div id="loading" class="loading">
+    <div class="spinner"></div>
+    Google Docsから単語を取得中...
+  </div>
+
+  <div id="quizArea">
+    <div class="score-board">
+      <div class="score-item"><div class="num cn" id="cc">0</div><div class="label">✓ 正解</div></div>
+      <div class="score-item"><div class="num wn" id="wc">0</div><div class="label">✗ 不正解</div></div>
+      <div class="score-item"><div class="num rn" id="rc">10</div><div class="label">残り</div></div>
+    </div>
+    <div class="progress-wrap"><div class="progress-bar" id="pb" style="width:0%"></div></div>
+    <div class="progress-label" id="pl">0 / 10</div>
+    <div class="question-card">
+      <div class="q-num" id="qn">Q1 / 10</div>
+      <div class="q-word" id="qw">—</div>
+      <div class="q-ex" id="qe"></div>
+    </div>
+    <div class="choices" id="choices"></div>
+    <div class="feedback" id="fb">
+      <div class="fb-title" id="fbt"></div>
+      <div class="fb-body" id="fbb"></div>
+    </div>
+    <button class="next-btn" id="nb" onclick="next()">次の問題 →</button>
+  </div>
+
+  <div class="result" id="result">
+    <div class="circle" id="circle"><div class="rscore" id="rs">0/10</div></div>
+    <div class="rmsg" id="rmsg"></div>
+    <div class="rdetail" id="rd"></div>
+    <div class="btn-group">
+      <button class="btn-primary" onclick="startQuiz()">もう一度 🔄</button>
+      <button class="btn-secondary" onclick="loadVocab()">最新を取得 🔃</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbwXREMXsjYogey3m0J1ozVhE_ZBWUR3wHsENL0_6k4wl933FvVDR8wKDbCjHy2DlNu1xw/exec';
+
+const TOTAL = 10;
+let vocab = [], questions = [], cur = 0;
+let correct = 0, wrong = 0, answered = false, results = [];
+
+async function loadVocab() {
+  document.getElementById('loading').style.display = 'block';
+  document.getElementById('loading').innerHTML = '<div class="spinner"></div>Google Docsから単語を取得中...';
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('badge').textContent = '';
+  try {
+    const res = await fetch(GAS_URL);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (data.status !== 'ok') throw new Error(data.message || 'GASエラー');
+    vocab = data.vocab;
+    if (vocab.length < 4) throw new Error('単語が少なすぎます（' + vocab.length + '語）');
+    document.getElementById('loading').style.display = 'none';
+    document.getElementById('badge').textContent = '📚 全' + vocab.length + '語から毎回ランダム出題';
+    startQuiz();
+  } catch (err) {
+    document.getElementById('loading').innerHTML =
+      '<div class="error-box">⚠️ 読み込み失敗<br><small>' + err.message + '</small>' +
+      '<br><button onclick="loadVocab()">再試行</button></div>';
+  }
+}
+
+function shuffle(a) {
+  for (let i = a.length-1; i > 0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function autoEx(w) {
+  return [`The word "${w}" is commonly used in IELTS writing tasks.`,
+          `Understanding "${w}" will help you in academic English.`,
+          `She used "${w}" correctly in her essay.`][Math.floor(Math.random()*3)];
+}
+
+function startQuiz() {
+  cur=0; correct=0; wrong=0; results=[];
+  questions = shuffle([...vocab]).slice(0, TOTAL);
+  document.getElementById('quizArea').style.display = 'block';
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('cc').textContent = 0;
+  document.getElementById('wc').textContent = 0;
+  render();
+}
+
+function render() {
+  answered = false;
+  const q = questions[cur];
+  document.getElementById('qn').textContent = 'Q' + (cur+1) + ' / ' + TOTAL;
+  document.getElementById('qw').textContent = q.word;
+  document.getElementById('rc').textContent = TOTAL - cur;
+  document.getElementById('pb').style.width = (cur/TOTAL*100) + '%';
+  document.getElementById('pl').textContent = cur + ' / ' + TOTAL;
+  const ex = q.example || autoEx(q.word);
+  const re = new RegExp(q.word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'), 'gi');
+  document.getElementById('qe').innerHTML = '💬 ' + ex.replace(re, m => '<span>' + m + '</span>');
+  const wrongs = shuffle(vocab.filter(v => v.word !== q.word)).slice(0,3).map(v => v.meaning);
+  const choices = shuffle([q.meaning, ...wrongs]);
+  const el = document.getElementById('choices');
+  el.innerHTML = '';
+  choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = ['A','B','C','D'][i] + '. ' + c;
+    btn.onclick = () => select(btn, c, q);
+    el.appendChild(btn);
+  });
+  document.getElementById('fb').style.display = 'none';
+  document.getElementById('nb').style.display = 'none';
+}
+
+function select(btn, chosen, q) {
+  if (answered) return;
+  answered = true;
+  const ok = chosen === q.meaning;
+  if (ok) { correct++; document.getElementById('cc').textContent = correct; }
+  else { wrong++; document.getElementById('wc').textContent = wrong; }
+  results.push({ word: q.word, meaning: q.meaning, correct: ok });
+  document.querySelectorAll('.choice').forEach(b => {
+    b.disabled = true;
+    if (b.textContent.slice(3) === q.meaning) b.classList.add(b===btn && ok ? 'correct' : 'reveal');
+  });
+  if (!ok) btn.classList.add('wrong');
+  const fb = document.getElementById('fb');
+  fb.style.display = 'block';
+  fb.className = 'feedback' + (ok ? '' : ' wf');
+  document.getElementById('fbt').innerHTML = ok
+    ? '<span class="fc">✓ 正解！</span>'
+    : '<span class="fw">✗ 惜しい！　正解：' + q.meaning + '</span>';
+  document.getElementById('fbb').innerHTML = '<span class="fb-lbl">📖 例文：</span>' + (q.example || autoEx(q.word));
+  const nb = document.getElementById('nb');
+  nb.style.display = 'block';
+  nb.textContent = cur < TOTAL-1 ? '次の問題 →' : '結果を見る 🎯';
+}
+
+function next() {
+  cur++;
+  if (cur >= TOTAL) showResult();
+  else render();
+}
+
+function showResult() {
+  document.getElementById('quizArea').style.display = 'none';
+  document.getElementById('result').style.display = 'block';
+  const pct = correct / TOTAL * 100;
+  document.getElementById('circle').style.setProperty('--p', pct + '%');
+  document.getElementById('rs').textContent = correct + '/' + TOTAL;
+  const msgs = ['もう一歩！復習しよう💪','惜しい！あと少し✨','よくできました！👏','すごい！ほぼ完璧🎉','満点！完璧です🏆'];
+  document.getElementById('rmsg').textContent = msgs[Math.min(Math.floor(correct/2), 4)];
+  document.getElementById('rd').innerHTML = results.map(r =>
+    '<div class="rrow"><span>' + r.word + '</span><span style="color:' + (r.correct?'#4ade80':'#f87171') + '">' + (r.correct?'✓':'✗') + ' ' + r.meaning + '</span></div>'
+  ).join('');
+}
+
+loadVocab();
+</script>
+</body>
+</html>
